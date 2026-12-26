@@ -1,0 +1,19 @@
+{
+  "name": "prc-niyam-cli",
+  "version": "1.0.0",
+  "description": "CLI tool that checks any project against the 32-item PRC niyam checklist",
+  "main": "index.js",
+  "bin": "index.js",
+  "scripts": {
+    "audit": "node index.js audit",
+    "quick": "node index.js quick",
+    "status": "node index.js status",
+    "fix": "node index.js fix"
+  },
+  "keywords": ["prc", "niyam", "checklist", "production-readiness"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "typescript": "^5.5.0"
+  }
+}

@@ -1,0 +1,28 @@
+# Logs
+logs/
+*.log
+
+# Dependency-based
+node_modules/
+package-lock.json
+
+# Environment variables (never commit these!)
+.env
+*.env.*
+
+# Project-specific (created when tool runs)
+secrets/
+config/
+
+# Build output
+dist/
+*.tsbuildinfo
+
+# IDE files
+.vscode/
+.idea/
+*.code-workspace
+
+# Operating system files
+.DS_Store
+Thumbs.db
