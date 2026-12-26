@@ -5,7 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 
-// PRC niyam 32 items from the Instagram reel by samajhgaya.tech
+// PRC niyam 32 production-readiness checklist items
 const PRC_NIYAM_ITEMS = [
   // FAST (7 items)
   { id: 1, category: 'FAST', title: 'Redis Caching', promptNumber: 1, description: 'Add Redis caching to my app' },

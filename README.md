@@ -128,13 +128,8 @@ When you run `prc-niyam fix`, the tool:
 
 MIT License - See [LICENSE](LICENSE) for details.
 
-### 💡 Inspiration
-
-Inspired by [samajhgaya.tech](https://samajhgaya.tech)'s Instagram reel on taking vibe-coded apps production-ready.
-
 ### 🙏 Acknowledgments
 
-- The 32-prompt framework from the original viral Instagram reel
 - All open source packages mentioned in the checklist
 - The developer community building production-ready applications
 

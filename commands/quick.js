@@ -32,7 +32,7 @@ function QuickCommand() {
         console.log(` ${item.status} #${item.promptNumber}. ${item.title}`);
     });
     console.log();
-    console.log('📋 Priority Order (per original reel):');
+    console.log('📋 Priority Order:');
     console.log('   1. SECURE items (8-13) - API keys, rate limiting, auth, SQL injection, RBAC');
     console.log('   2. BACKUP items (17) - Automated backups');
     console.log('   3. Then: Other categories based on need');

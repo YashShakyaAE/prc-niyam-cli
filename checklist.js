@@ -1,7 +1,7 @@
 "use strict";
 /**
  * PRC niyam - Production Readiness Checklist
- * The 32-item checklist from the Instagram reel by samajhgaya.tech
+ * The 32-item production-readiness checklist
  * Categories: FAST, SECURE, RELIABLE, PRETTY, SCALABLE
  */
 Object.defineProperty(exports, "__esModule", { value: true });
