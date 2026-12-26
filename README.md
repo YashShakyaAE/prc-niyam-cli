@@ -90,7 +90,10 @@ prc-niyam audit      # Full check against all items
 prc-niyam quick      # SECURE + backups only
 prc-niyam status     # Progress bars
 prc-niyam fix        # Scaffold missing items (asks first)
+prc-niyam ui         # Open the local dashboard in your browser
 ```
+
+`prc-niyam ui` starts a dashboard on `http://127.0.0.1:3177` — pick a project folder, run the audit, and fix scaffoldable items from the browser.
 
 ### Example Output
 
