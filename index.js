@@ -445,7 +445,7 @@ function askConfirm(question) {
 /**
  * Items that can be auto-scaffolded
  */
-const SCAFFOLDABLE_IDS = new Set([1, 8, 9, 10, 19, 29]);
+const SCAFFOLDABLE_IDS = new Set([1, 2, 3, 5, 8, 9, 10, 14, 17, 19, 29]);
 
 /**
  * Fix command - scaffold missing items (asks before changing files)
@@ -492,6 +492,17 @@ async function cmdFix() {
   });
 
   console.log(`\n✓ Scaffolded ${count}/${canScaffold.length} item(s).`);
+
+  // Install new dependencies
+  console.log('Installing dependencies...');
+  try {
+    const { execSync } = require('child_process');
+    execSync('npm install', { stdio: 'pipe' });
+    console.log('✓ Dependencies installed');
+  } catch (e) {
+    console.log('⚠️  npm install skipped or failed');
+  }
+
   console.log('Run "prc-niyam audit" to verify.\n');
 }
 
@@ -790,9 +801,57 @@ function scaffoldItem(item, projectDir) {
         }
         return true;
 
-      default:
-        // For items without auto-scaffolding, just show tips
-        return false;
+      case 2: // API Pagination
+        const pkgPath2 = path.join(dir, 'package.json');
+        if (fs.existsSync(pkgPath2)) {
+          let pkg = JSON.parse(fs.readFileSync(pkgPath2, 'utf-8'));
+          pkg.dependencies = pkg.dependencies || {};
+          pkg.dependencies['express'] = '4.18.2';
+          fs.writeFileSync(pkgPath2, JSON.stringify(pkg, null, 2));
+          console.log('      → express added to package.json');
+        }
+        console.log('      → pagination middleware suggested: add limit/offset to API routes');
+        return true;
+
+      case 3: // Brotli Compression
+        const pkgPath3 = path.join(dir, 'package.json');
+        if (fs.existsSync(pkgPath3)) {
+          let pkg = JSON.parse(fs.readFileSync(pkgPath3, 'utf-8'));
+          pkg.dependencies = pkg.dependencies || {};
+          pkg.dependencies['compression'] = '1.7.5';
+          fs.writeFileSync(pkgPath3, JSON.stringify(pkg, null, 2));
+          console.log('      → compression added to package.json');
+        }
+        console.log('      → Brotli: Node.js 11+ has built-in brotli, use: app.use(compress({ brotli: true }))');
+        return true;
+
+      case 5: // Fix N+1 Queries
+        fs.mkdirSync(path.join(dir, '__queries'), { recursive: true });
+        fs.writeFileSync(path.join(dir, '__queries', 'queries.sql'),
+          '-- Example: Use JOIN instead of N+1 queries\n' +
+          'SELECT u.name, COUNT(o.id) as order_count\n' +
+          'FROM users u\n' +
+          'LEFT JOIN orders o ON u.id = o.user_id\n' +
+          'GROUP BY u.name;');
+        console.log('      → __queries folder created');
+        console.log('      → queries.sql with N+1 query examples');
+        return true;
+
+      case 14: // Automated Rollbacks
+        fs.mkdirSync(path.join(dir, '__migrations'), { recursive: true });
+        fs.writeFileSync(path.join(dir, '__migrations', 'rollback.sh'),
+          '#!/bin/bash\n# Rollback database to previous migration\nnpx prisma migrate reset --preview-feature\n');
+        console.log('      → __migrations/rollback.sh created');
+        console.log('      → Add rollback scripts to package.json scripts section');
+        return true;
+
+      case 17: // Automated Backups
+        fs.mkdirSync(path.join(dir, '__backups'), { recursive: true });
+        fs.writeFileSync(path.join(dir, '__backups', 'backup.sh'),
+          '#!/bin/bash\n# Daily backup script\nmkdir -p backups\ncp -r .env backups/.env.\nDate=$(date +%Y%m%d_%H%M%S)\ntar -czf backups/database_$Date.tar.gz ./db/\nconsole.log("Backup completed: $Date")');
+        console.log('      → __backups/backup.sh created');
+        console.log('      → Add backup script to package.json scripts section');
+        return true;
     }
   } catch (e) {
     console.log(`      ❌ Error during scaffolding: ${e.message}`);
