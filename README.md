@@ -4,7 +4,9 @@
 
 ## 🔒 Safety First
 
-**prc-niyam-cli** runs **entirely on your local machine**. No data is sent anywhere, no API keys are required, and nothing leaves your computer.
+**prc-niyam-cli** runs **entirely on your local machine**. All commands (`audit`, `quick`, `status`, `fix`) are local-only. No data is sent anywhere, no API keys are required, and nothing leaves your computer.
+
+**The dashboard** (`prc-niyam ui`) also runs locally on `127.0.0.1:3177` — fully private, no external servers.
 
 ### ✅ What It Does
 
@@ -22,7 +24,7 @@
 
 ### 🛡️ Safety Features
 
-1. **Local-only execution** — all analysis happens in your terminal
+1. **Local-only execution** — all analysis happens on your machine
 2. **No secrets in code** — never hardcodes credentials
 3. **Confirmation before changes** — `fix` asks before touching files
 4. **Project guard** — refuses to run outside a folder with `package.json`
@@ -86,14 +88,11 @@ npx prc-niyam audit
 Run inside a project folder (must contain `package.json`):
 
 ```bash
-prc-niyam audit      # Full check against all items
-prc-niyam quick      # SECURE + backups only
-prc-niyam status     # Progress bars
-prc-niyam fix        # Scaffold missing items (asks first)
-prc-niyam ui         # Open the local dashboard in your browser
-```
-
-`prc-niyam ui` starts a dashboard on `http://127.0.0.1:3177` — pick a project folder, run the audit, and fix scaffoldable items from the browser.
+prc-niyam audit      # Full check against all items (local, private)
+prc-niyam quick      # SECURE + backups only (local, private)
+prc-niyam status     # Progress bars (local, private)
+prc-niyam fix        # Scaffold missing items (asks first, local)
+prc-niyam ui         # Open the local dashboard in your browser (127.0.0.1:3177, private)
 
 ### Example Output
 
