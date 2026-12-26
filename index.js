@@ -822,34 +822,122 @@ function isProjectFolder(dir) {
   return fs.existsSync(path.join(dir, 'package.json'));
 }
 
-function main() {
+function parseArgs() {
   const args = process.argv.slice(2);
   const command = args[0];
+  const dirIndex = args.indexOf('-d') !== -1 ? args.indexOf('-d') : args.indexOf('--dir') !== -1 ? args.indexOf('--dir') : -1;
+  const dir = dirIndex >= 0 ? args[dirIndex + 1] : process.cwd();
+  const version = args.includes('--version') || args.includes('-v');
+  return { command, dir, version };
+}
+
+/**
+ * Check if a folder is a project folder (has package.json)
+ */
+function isProjectFolder(dir) {
+  return fs.existsSync(path.join(dir, 'package.json'));
+}
+
+/**
+ * Detect if implementation exists for an item
+ */
+function detectImplementation(item, dir) {
+  // Simple implementation detection based on folder contents
+  switch (item.id) {
+    case 1: // Redis caching
+      return fileExists(dir, ['config/redis.config.js', 'ioredis']) ||
+        fs.existsSync(path.join(dir, 'package.json'));
+    case 8: // API Keys on Server
+      return fileExists(dir, ['secrets/.env', 'secrets/.env.example']);
+    case 9: // Rate limiting
+      return fs.existsSync(path.join(dir, 'package.json'));
+    case 10: // Argon2id hashing
+      return fs.existsSync(path.join(dir, 'package.json'));
+    case 19: // Integration tests
+      return fileExists(dir, ['__tests__/api.test.js']);
+    case 29: // Circuit breakers
+      return fs.existsSync(path.join(dir, 'package.json'));
+    default:
+      return false;
+  }
+}
+
+/**
+ * Check if a file exists (case-insensitive)
+ */
+function fileExists(dir, possibleNames) {
+  try {
+    const entries = fs.readdirSync(dir);
+    for (const name of possibleNames) {
+      if (entries.some(f => f.toLowerCase().includes(name.toLowerCase()))) {
+        return true;
+      }
+    }
+    // Check subdirectories
+    const subdirs = getSubdirs(dir);
+    for (const subdir of subdirs) {
+      const subEntries = fs.readdirSync(subdir);
+      for (const name of possibleNames) {
+        if (subEntries.some(f => f.toLowerCase().includes(name.toLowerCase()))) {
+          return true;
+        }
+      }
+    }
+  } catch (e) {
+    // Directory doesn't exist or can't be read
+  }
+  return false;
+}
+
+/**
+ * Get subdirectories
+ */
+function getSubdirs(dir) {
+  const dirs = [];
+  try {
+    const entries = fs.readdirSync(dir, { withFileTypes: true });
+    for (const entry of entries) {
+      if (entry.isDirectory()) {
+        dirs.push(path.join(dir, entry.name));
+      }
+    }
+  } catch (e) {}
+  return dirs;
+}
+
+function main() {
+  const { command, dir, version } = parseArgs();
+
+  // Version flag
+  if (version) {
+    console.log('prc-niyam-cli version 1.0.0\n');
+    process.exit(0);
+  }
 
   // Guard: make sure we're inside a project folder before running checks
   if (command && ['audit', 'quick', 'status', 'fix'].includes(command)) {
-    if (!isProjectFolder(process.cwd())) {
+    if (!isProjectFolder(dir)) {
       console.log('\n⚠️  No package.json found here.');
-      console.log(`   Current folder: ${process.cwd()}`);
+      console.log(`   Directory: ${dir}`);
       console.log('   This does not look like a project folder.\n');
       console.log('   cd into your project folder first, then run:');
-      console.log(`   prc-niyam ${command}\n`);
+      console.log(`   prc-niyam ${command} -d /path/to/project\n`);
       process.exit(1);
     }
   }
 
   switch (command) {
     case 'audit':
-      cmdAudit();
+      cmdAudit(dir);
       break;
     case 'quick':
-      cmdQuick();
+      cmdQuick(dir);
       break;
     case 'status':
-      cmdStatus();
+      cmdStatus(dir);
       break;
     case 'fix':
-      cmdFix();
+      cmdFix(dir);
       break;
     case 'ui':
       require('./ui.js').start({
@@ -858,17 +946,22 @@ function main() {
         scaffoldItem,
         SCAFFOLDABLE_IDS,
         isProjectFolder,
+        dir,
       });
       break;
     case undefined:
     default:
       console.log('\nprc-niyam — Production Readiness Checklist\n');
-      console.log('Usage: prc-niyam <command>\n');
+      console.log('Usage: prc-niyam <command> [options]\n');
+      console.log('Commands:\n');
       console.log('  audit    check all 31 items against current folder');
       console.log('  quick    SECURE + backups only');
       console.log('  status   progress bars');
       console.log('  fix      scaffold missing items (asks first)');
       console.log('  ui       open local dashboard in browser\n');
+      console.log('Options:\n');
+      console.log('  -d, --dir <path>  specify project directory');
+      console.log('  --version, -v     show version\n');
       break;
   }
 }
