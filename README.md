@@ -93,6 +93,11 @@ prc-niyam quick      # SECURE + backups only (local, private)
 prc-niyam status     # Progress bars (local, private)
 prc-niyam fix        # Scaffold missing items (asks first, local)
 prc-niyam ui         # Open the local dashboard in your browser (127.0.0.1:3177, private)
+```
+
+**Flags:**
+- `-d, --dir <path>` — specify a project directory (default: current folder)
+- `--version, -v` — show the version
 
 ### Example Output
 
