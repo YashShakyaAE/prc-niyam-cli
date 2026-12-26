@@ -321,244 +321,178 @@ function detectImplementation(item, projectDir) {
  * Print header
  */
 function printHeader() {
-  console.log('\n' + '='.repeat(50));
-  console.log('🔍 PRC niyam - Production Readiness Checklist');
-  console.log('   Checking project against 32 best practices');
-  console.log('='.repeat(50) + '\n');
+  console.log('\n🔍 PRC niyam\n');
 }
 
 /**
  * Run full audit
  */
 function cmdAudit() {
-  printHeader();
-
-  let fastDone = 0, fastTotal = 0;
-  let secureDone = 0, secureTotal = 0;
-  let reliableDone = 0, reliableTotal = 0;
-  let prettyDone = 0, prettyTotal = 0;
-  let scalableDone = 0, scalableTotal = 0;
-
   PRC_NIYAM_ITEMS.forEach(item => {
     item.implemented = detectImplementation(item, process.cwd());
-    item.status = item.implemented ? '✅' : '❌';
-
-    switch (item.category) {
-      case 'FAST': fastTotal++; if (item.implemented) fastDone++; break;
-      case 'SECURE': secureTotal++; if (item.implemented) secureDone++; break;
-      case 'RELIABLE': reliableTotal++; if (item.implemented) reliableDone++; break;
-      case 'PRETTY': prettyTotal++; if (item.implemented) prettyDone++; break;
-      case 'SCALABLE': scalableTotal++; if (item.implemented) scalableDone++; break;
-    }
   });
 
-  // Print by category
-  const categories = [
-    { name: '⚡ FAST', done: fastDone, total: fastTotal, items: PRC_NIYAM_ITEMS.filter(i => i.category === 'FAST') },
-    { name: '🔒 SECURE', done: secureDone, total: secureTotal, items: PRC_NIYAM_ITEMS.filter(i => i.category === 'SECURE') },
-    { name: '🛟 RELIABLE', done: reliableDone, total: reliableTotal, items: PRC_NIYAM_ITEMS.filter(i => i.category === 'RELIABLE') },
-    { name: '✨ PRETTY', done: prettyDone, total: prettyTotal, items: PRC_NIYAM_ITEMS.filter(i => i.category === 'PRETTY') },
-    { name: '📈 SCALABLE', done: scalableDone, total: scalableTotal, items: PRC_NIYAM_ITEMS.filter(i => i.category === 'SCALABLE') },
+  const total = PRC_NIYAM_ITEMS.length;
+  const totalDone = PRC_NIYAM_ITEMS.filter(i => i.implemented).length;
+  const pct = total ? Math.round((totalDone / total) * 100) : 0;
+
+  console.log('\n🔍 PRC niyam — Audit\n');
+
+  const cats = [
+    { key: 'FAST', label: '⚡ FAST' },
+    { key: 'SECURE', label: '🔒 SECURE' },
+    { key: 'RELIABLE', label: '🛟 RELIABLE' },
+    { key: 'PRETTY', label: '✨ PRETTY' },
+    { key: 'SCALABLE', label: '📈 SCALABLE' },
   ];
 
-  categories.forEach(cat => {
-    const pct = cat.total > 0 ? Math.round((cat.done / cat.total) * 100) : 0;
-    console.log(`${cat.name} (${cat.done}/${cat.total} - ${pct}%)`);
-    console.log('  ' + '-'.repeat(40));
-    cat.items.forEach(item => {
-      console.log(`   ${item.status} #${item.promptNumber}. ${item.title}`);
-    });
-    console.log();
+  cats.forEach(cat => {
+    const items = PRC_NIYAM_ITEMS.filter(i => i.category === cat.key);
+    const done = items.filter(i => i.implemented).length;
+    const missing = items.filter(i => !i.implemented).map(i => i.title);
+    const label = cat.label.padEnd(12, ' ');
+    const score = `${done}/${items.length}`.padEnd(5, ' ');
+    const detail = missing.length === 0 ? '✓' : '✗ ' + missing.join(', ');
+    console.log(`${label} ${score} ${detail}`);
   });
 
-  // Summary
-  const totalDone = PRC_NIYAM_ITEMS.filter(i => i.implemented).length;
-  const totalPct = Math.round((totalDone / PRC_NIYAM_ITEMS.length) * 100);
-
-  console.log('📊 Summary');
-  console.log('  ' + '-'.repeat(40));
-  console.log(`Total: ${totalDone}/${PRC_NIYAM_ITEMS.length} (${totalPct}%)`);
   console.log();
+  console.log(`${totalDone}/${total} done (${pct}%)` + (totalDone === total ? ' — all good! 🎉' : ` — ${total - totalDone} missing`));
 
-  // Missing items
-  const missing = PRC_NIYAM_ITEMS.filter(i => !i.implemented);
-  if (missing.length > 0) {
-    console.log(`❌ ${missing.length} items missing:`);
-    missing.forEach(item => {
-      console.log(`   - #${item.promptNumber}. ${item.title} (${item.category})`);
-    });
-    console.log();
-
-    // Priority: SECURE first
-    const secureMissing = missing.filter(i => i.category === 'SECURE');
-    if (secureMissing.length > 0) {
-      console.log('🔒 Priority: SECURE items missing - address these first!');
-      console.log('   (Per original advice: "Pehle SECURE aur backups, phir baaki")');
-      console.log();
-    }
-  } else {
-    console.log('🎉 Congratulations! Your project follows all PRC niyam rules!');
-    console.log();
+  if (totalDone < total) {
+    const secureMissing = PRC_NIYAM_ITEMS.some(i => !i.implemented && i.category === 'SECURE');
+    if (secureMissing) console.log('🔒 Priority: fix SECURE + backups first');
   }
+  console.log();
 }
 
 /**
  * Quick check - SECURE + backups first
  */
 function cmdQuick() {
-  printHeader();
-  console.log('🔒 PRC niyam Quick Check - SECURE + Backups First\n');
-  console.log('Per original advice: "Pehle SECURE aur backups, phir baaki"\n');
-
-  // Check SECURE (8-13) + backups (17) + rollbacks (14)
+  // SECURE (8-13) + rollbacks (14) + backups (17)
   const quickItems = PRC_NIYAM_ITEMS.filter(
     i => i.category === 'SECURE' || i.id === 14 || i.id === 17
   );
 
-  let done = 0;
   quickItems.forEach(item => {
     item.implemented = detectImplementation(item, process.cwd());
-    item.status = item.implemented ? '✅' : '❌';
-    if (item.implemented) done++;
   });
 
-  console.log(`${done}/${quickItems.length} SECURE + BACKUP items checked`);
-  console.log('  ' + '-'.repeat(40));
-
-  quickItems.forEach(item => {
-    console.log(` ${item.status} #${item.promptNumber}. ${item.title}`);
-  });
-
-  console.log();
-  console.log('📋 Priority Order:');
-  console.log('   1. SECURE items (8-13) - API keys, rate limiting, auth, SQL injection, RBAC');
-  console.log('   2. BACKUP items (17) - Automated backups');
-  console.log('   3. Then: Other categories based on need');
-  console.log();
-
+  const done = quickItems.filter(i => i.implemented).length;
   const missing = quickItems.filter(i => !i.implemented);
-  if (missing.length > 0) {
-    console.log(`❌ ${missing.length} SECURE/backup items missing:`);
-    missing.forEach(item => {
-      console.log(`   - #${item.promptNumber}. ${item.title}`);
-    });
-    console.log();
+
+  console.log('\n🔒 PRC niyam — Quick Check (SECURE + backups)\n');
+  console.log(`${done}/${quickItems.length} done`);
+
+  if (missing.length === 0) {
+    console.log('✓ all good!');
   } else {
-    console.log('🎉 All SECURE + backup items are in place!');
-    console.log();
+    missing.forEach(item => console.log(`✗ #${item.promptNumber} ${item.title}`));
+    console.log('\nFix SECURE + backups first.');
   }
+  console.log();
 }
 
 /**
  * Status command
  */
 function cmdStatus() {
-  printHeader();
-
   PRC_NIYAM_ITEMS.forEach(item => {
     item.implemented = detectImplementation(item, process.cwd());
-    item.status = item.implemented ? '✅' : '❌';
   });
 
-  // Calculate stats by category
-  const stats = {
-    FAST: { done: 0, total: 0 },
-    SECURE: { done: 0, total: 0 },
-    RELIABLE: { done: 0, total: 0 },
-    PRETTY: { done: 0, total: 0 },
-    SCALABLE: { done: 0, total: 0 },
-  };
+  console.log('\n📊 PRC niyam — Status\n');
 
-  PRC_NIYAM_ITEMS.forEach(item => {
-    stats[item.category].total++;
-    if (item.implemented) stats[item.category].done++;
+  const cats = [
+    { key: 'FAST', label: '⚡ FAST' },
+    { key: 'SECURE', label: '🔒 SECURE' },
+    { key: 'RELIABLE', label: '🛟 RELIABLE' },
+    { key: 'PRETTY', label: '✨ PRETTY' },
+    { key: 'SCALABLE', label: '📈 SCALABLE' },
+  ];
+
+  cats.forEach(cat => {
+    const items = PRC_NIYAM_ITEMS.filter(i => i.category === cat.key);
+    const done = items.filter(i => i.implemented).length;
+    const pct = items.length ? Math.round((done / items.length) * 100) : 0;
+    const filled = Math.round((done / items.length) * 12);
+    const bar = '█'.repeat(filled) + '░'.repeat(12 - filled);
+    console.log(`${cat.label.padEnd(12, ' ')} ${bar}  ${done}/${items.length} (${pct}%)`);
   });
 
-  console.log('PRC niyam Compliance by Category');
-  console.log('  ' + '-'.repeat(50));
-
-  const categoryLabels = {
-    FAST: '⚡ FAST',
-    SECURE: '🔒 SECURE',
-    RELIABLE: '🛟 RELIABLE',
-    PRETTY: '✨ PRETTY',
-    SCALABLE: '📈 SCALABLE',
-  };
-
-  Object.entries(stats).forEach(([category, s]) => {
-    const pct = s.total > 0 ? Math.round((s.done / s.total) * 100) : 0;
-    const barLength = 20;
-    const filledLength = Math.round((s.done / s.total) * barLength);
-    const bar = '█'.repeat(filledLength) + '░'.repeat(barLength - filledLength);
-    console.log(`  ${categoryLabels[category]} |${bar}| ${s.done}/${s.total} (${pct}%)`);
-  });
-
-  console.log();
   const totalDone = PRC_NIYAM_ITEMS.filter(i => i.implemented).length;
-  const totalPct = Math.round((totalDone / PRC_NIYAM_ITEMS.length) * 100);
-  console.log(`  Overall: ${totalDone}/${PRC_NIYAM_ITEMS.length} (${totalPct}%)`);
+  const total = PRC_NIYAM_ITEMS.length;
   console.log();
+  console.log(`Overall ${totalDone}/${total} (${Math.round((totalDone / total) * 100)}%)`);
+  console.log();
+}
 
-  // Item details
-  console.log('Item Details:');
-  console.log('  ' + '-'.repeat(50));
+/**
+ * Ask a yes/no question on the command line
+ */
+function askConfirm(question) {
+  const readline = require('readline');
+  return new Promise(resolve => {
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+    rl.question(question, ans => {
+      rl.close();
+      resolve(/^y(es)?$/i.test(ans.trim()));
+    });
+  });
+}
 
+/**
+ * Items that can be auto-scaffolded
+ */
+const SCAFFOLDABLE_IDS = new Set([1, 8, 9, 10, 19, 29]);
+
+/**
+ * Fix command - scaffold missing items (asks before changing files)
+ */
+async function cmdFix() {
   PRC_NIYAM_ITEMS.forEach(item => {
-    console.log(`  ${item.status} #${item.promptNumber}. ${item.title} - ${item.description}`);
+    item.implemented = detectImplementation(item, process.cwd());
   });
+
+  const missing = PRC_NIYAM_ITEMS.filter(i => !i.implemented);
+  const canScaffold = missing.filter(i => SCAFFOLDABLE_IDS.has(i.id));
+  const manual = missing.filter(i => !SCAFFOLDABLE_IDS.has(i.id));
+
+  console.log('\n🛠️ PRC niyam — Fix\n');
+
+  if (missing.length === 0) {
+    console.log('✓ nothing missing. All good!\n');
+    return;
+  }
+
+  if (canScaffold.length === 0) {
+    console.log('Nothing auto-scaffoldable. These need manual work:');
+    missing.forEach(item => console.log(`  #${item.promptNumber} ${item.title}`));
+    console.log();
+    return;
+  }
+
+  console.log('Will scaffold:');
+  canScaffold.forEach(item => console.log(`  #${item.promptNumber} ${item.title}`));
+  if (manual.length > 0) {
+    console.log(`(${manual.length} other missing item(s) need manual work)`);
+  }
+
+  const ok = await askConfirm(`\nApply to ${process.cwd()}? (y/N) `);
+  if (!ok) {
+    console.log('Cancelled.\n');
+    return;
+  }
 
   console.log();
-
-  // Recommendations
-  const missing = PRC_NIYAM_ITEMS.filter(i => !i.implemented);
-  if (missing.length > 0) {
-    console.log(`💡 ${missing.length} items to address:`);
-    const byCategory = {
-      FAST: [], SECURE: [], RELIABLE: [], PRETTY: [], SCALABLE: [],
-    };
-    missing.forEach(item => { byCategory[item.category].push(item); });
-    if (byCategory.SECURE.length > 0) {
-      console.log('   🔒 SECURE (highest priority):');
-      byCategory.SECURE.forEach(item => { console.log(`     - #${item.promptNumber}. ${item.title}`); });
-    }
-    if (byCategory.FAST.length > 0) {
-      console.log('   ⚡ FAST:');
-      byCategory.FAST.forEach(item => { console.log(`     - #${item.promptNumber}. ${item.title}`); });
-    }
-    console.log();
-  } else {
-    console.log('🎉 Congratulations! Your project follows all PRC niyam rules!');
-    console.log();
-  }
-}
-
-/**
- * Fix command - scaffold missing items
- */
-function cmdFix() {
-  console.log('\n🛠️ PRC niyam Fix Mode\n');
-  console.log('Auto-scaffolding all missing items (per PRC niyam principles)...\n');
-
-  autoScaffoldAll();
-}
-
-/**
- * Auto-scaffold all missing items
- */
-function autoScaffoldAll() {
-  console.log('\n🚀 Auto-scaffolding all missing items...\n');
-
-  const missing = PRC_NIYAM_ITEMS.filter(i => !i.implemented);
-  let scaffolded = 0;
-
-  missing.forEach(item => {
-    console.log(`#${item.promptNumber}. ${item.title}`);
-    const result = scaffoldItem(item);
-    if (result) scaffolded++;
+  let count = 0;
+  canScaffold.forEach(item => {
+    if (scaffoldItem(item)) count++;
   });
 
-  console.log(`\n✅ Scaffolded ${scaffolded}/${missing.length} items.`);
-  console.log('   Review the changes and run another PRC niyam audit to verify.\n');
+  console.log(`\n✓ Scaffolded ${count}/${canScaffold.length} item(s).`);
+  console.log('Run "prc-niyam audit" to verify.\n');
 }
 
 /**
@@ -766,8 +700,7 @@ function getScaffoldingTips(item) {
  * Scaffold a single item
  */
 function scaffoldItem(item) {
-  const tips = getScaffoldingTips(item.id);
-  tips.forEach(t => console.log(`   ${t}`));
+  console.log(`  #${item.promptNumber} ${item.title}`);
 
   // Attempt actual scaffolding for certain items
   try {
@@ -903,36 +836,12 @@ function main() {
       break;
     case undefined:
     default:
-      console.log('Usage: prc-niyam-cli <command>\n');
-      console.log('Commands:\n');
-      console.log('  audit    Full audit of project against PRC niyam 32-item checklist');
-      console.log('  quick    Quick check - SECURE + backups first (per original advice)');
-      console.log('  status   Show current PRC niyam compliance status');
-      console.log('  fix      Auto-fix/scaffold missing PRC niyam items');
-      console.log();
-      console.log('Available PRC niyam categories:\n');
-      console.log('  ⚡ FAST (7 items): Redis caching, API pagination, Brotli compression,');
-      console.log('                Lazy-load images, Fix N+1 queries, Convert to WebP,');
-      console.log('                Debounce search');
-      console.log();
-      console.log('  🔒 SECURE (6 items): API keys on server, Rate limiting,');
-      console.log('                Argon2id password hashing, Secure cookies,');
-      console.log('                SQL injection prevention, RBAC implementation');
-      console.log();
-      console.log('  🛟 RELIABLE (6 items): Automated rollbacks, p95 latency monitoring,');
-      console.log('                API timeouts, Automated backups, OpenTelemetry tracing,');
-      console.log('                Integration tests');
-      console.log();
-      console.log('  ✨ PRETTY (6 items): Responsive layouts, Smooth page transitions,');
-      console.log('                Skeleton loaders, Proper empty states,');
-      console.log('                Optimistic UI, Prevent layout shifts');
-      console.log();
-      console.log('  📈 SCALABLE (6 items): Job queue, Horizontal scaling,');
-      console.log('                Load balancing, Circuit breakers,');
-      console.log('                Idempotency keys, Stateless servers');
-      console.log();
-      console.log('Per original advice: "Pehle SECURE aur backups, phir baaki."');
-      console.log('When users increase: SCALABLE items become priority.');
+      console.log('\nprc-niyam — Production Readiness Checklist\n');
+      console.log('Usage: prc-niyam <command>\n');
+      console.log('  audit    check all 31 items against current folder');
+      console.log('  quick    SECURE + backups only');
+      console.log('  status   progress bars');
+      console.log('  fix      scaffold missing items (asks first)\n');
       break;
   }
 }
