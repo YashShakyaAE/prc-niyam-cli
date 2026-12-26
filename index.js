@@ -699,14 +699,15 @@ function getScaffoldingTips(item) {
 /**
  * Scaffold a single item
  */
-function scaffoldItem(item) {
+function scaffoldItem(item, projectDir) {
+  const dir = projectDir || process.cwd();
   console.log(`  #${item.promptNumber} ${item.title}`);
 
   // Attempt actual scaffolding for certain items
   try {
     switch (item.id) {
       case 1: // Redis caching
-        const pkgPath = path.join(process.cwd(), 'package.json');
+        const pkgPath = path.join(dir, 'package.json');
         if (fs.existsSync(pkgPath)) {
           let pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf-8'));
           pkg.dependencies = pkg.dependencies || {};
@@ -715,7 +716,7 @@ function scaffoldItem(item) {
           // Note: npm install happens separately
           console.log('      → ioredis added to package.json');
         }
-        const redisDir = path.join(process.cwd(), 'config');
+        const redisDir = path.join(dir, 'config');
         fs.mkdirSync(redisDir, { recursive: true });
         fs.writeFileSync(path.join(redisDir, 'redis.config.js'),
           'const redis = require("ioredis");\n' +
@@ -725,7 +726,7 @@ function scaffoldItem(item) {
         return true;
 
       case 8: // API keys on server
-        const secretsDir = path.join(process.cwd(), 'secrets');
+        const secretsDir = path.join(dir, 'secrets');
         fs.mkdirSync(secretsDir, { recursive: true });
         fs.writeFileSync(path.join(secretsDir, '.env.example'),
           '# API Keys - never commit this file!\n' +
@@ -744,7 +745,7 @@ function scaffoldItem(item) {
         return true;
 
       case 9: // Rate limiting
-        const pkgPath9 = path.join(process.cwd(), 'package.json');
+        const pkgPath9 = path.join(dir, 'package.json');
         if (fs.existsSync(pkgPath9)) {
           let pkg = JSON.parse(fs.readFileSync(pkgPath9, 'utf-8'));
           pkg.dependencies = pkg.dependencies || {};
@@ -755,7 +756,7 @@ function scaffoldItem(item) {
         return true;
 
       case 10: // Argon2id hashing
-        const pkgPath10 = path.join(process.cwd(), 'package.json');
+        const pkgPath10 = path.join(dir, 'package.json');
         if (fs.existsSync(pkgPath10)) {
           let pkg = JSON.parse(fs.readFileSync(pkgPath10, 'utf-8'));
           pkg.dependencies = pkg.dependencies || {};
@@ -766,8 +767,8 @@ function scaffoldItem(item) {
         return true;
 
       case 19: // Integration tests
-        fs.mkdirSync(path.join(process.cwd(), '__tests__'), { recursive: true });
-        fs.writeFileSync(path.join(process.cwd(), '__tests__', 'api.test.js'),
+        fs.mkdirSync(path.join(dir, '__tests__'), { recursive: true });
+        fs.writeFileSync(path.join(dir, '__tests__', 'api.test.js'),
           'const request = require("supertest");\n' +
           'const app = require("./app").default;\n\n' +
           'describe("API Endpoints", () => {\n' +
@@ -779,7 +780,7 @@ function scaffoldItem(item) {
         return true;
 
       case 29: // Circuit breakers
-        const pkgPath29 = path.join(process.cwd(), 'package.json');
+        const pkgPath29 = path.join(dir, 'package.json');
         if (fs.existsSync(pkgPath29)) {
           let pkg = JSON.parse(fs.readFileSync(pkgPath29, 'utf-8'));
           pkg.dependencies = pkg.dependencies || {};
@@ -850,6 +851,15 @@ function main() {
     case 'fix':
       cmdFix();
       break;
+    case 'ui':
+      require('./ui.js').start({
+        PRC_NIYAM_ITEMS,
+        detectImplementation,
+        scaffoldItem,
+        SCAFFOLDABLE_IDS,
+        isProjectFolder,
+      });
+      break;
     case undefined:
     default:
       console.log('\nprc-niyam — Production Readiness Checklist\n');
@@ -857,7 +867,8 @@ function main() {
       console.log('  audit    check all 31 items against current folder');
       console.log('  quick    SECURE + backups only');
       console.log('  status   progress bars');
-      console.log('  fix      scaffold missing items (asks first)\n');
+      console.log('  fix      scaffold missing items (asks first)');
+      console.log('  ui       open local dashboard in browser\n');
       break;
   }
 }
