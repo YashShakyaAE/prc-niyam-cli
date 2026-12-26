@@ -817,9 +817,25 @@ function showStatusOnly() {
 /**
  * Main entry point
  */
+function isProjectFolder(dir) {
+  return fs.existsSync(path.join(dir, 'package.json'));
+}
+
 function main() {
   const args = process.argv.slice(2);
   const command = args[0];
+
+  // Guard: make sure we're inside a project folder before running checks
+  if (command && ['audit', 'quick', 'status', 'fix'].includes(command)) {
+    if (!isProjectFolder(process.cwd())) {
+      console.log('\n⚠️  No package.json found here.');
+      console.log(`   Current folder: ${process.cwd()}`);
+      console.log('   This does not look like a project folder.\n');
+      console.log('   cd into your project folder first, then run:');
+      console.log(`   prc-niyam ${command}\n`);
+      process.exit(1);
+    }
+  }
 
   switch (command) {
     case 'audit':
