@@ -10,7 +10,8 @@
     "audit": "node index.js audit",
     "quick": "node index.js quick",
     "status": "node index.js status",
-    "fix": "node index.js fix"
+    "fix": "node index.js fix",
+    "build": "node index.js ui && copy ui.html dist\\ 2>nul || true"
   },
   "keywords": [
     "prc",
